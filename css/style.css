@@ -2078,15 +2078,23 @@ body.is-editing .reel-card:hover img {
     border-radius: 0;
     box-shadow: none;
     border: none;
-    page-break-after: always;
-    break-after: page;
   }
 
-  /* La ultima seccion no debe generar una hoja extra casi en blanco solo para
-     el pie de pagina: el pie continua en la misma hoja de Conclusiones */
-  .report-page:last-of-type {
-    page-break-after: auto;
-    break-after: auto;
+  /* Salto de pagina ANTES de cada seccion (en vez de "despues de cada
+     seccion, salvo la ultima" con :last-of-type). :last-of-type cuenta TODOS
+     los elementos del DOM, esten o no ocultos con display:none — al
+     exportar solo algunas paginas (is-export-hidden, mas abajo) la ultima
+     pagina tildada casi nunca es la ultima seccion real (Conclusiones), asi
+     que le seguia quedando un break-after y sobraba una hoja en blanco al
+     final. Con el hermano adyacente el corte se ata a la seccion SIGUIENTE:
+     una seccion oculta en el medio no genera caja (no consume hoja) pero la
+     proxima seccion visible igual tiene un .report-page inmediatamente antes
+     en el DOM (oculto o no) y arranca en hoja nueva; y un salto "antes" en la
+     primera pagina impresa no genera una hoja en blanco previa (los
+     navegadores lo ignoran al ser el inicio del documento). */
+  .report-page + .report-page {
+    page-break-before: always;
+    break-before: page;
   }
 
   .report-footer {
@@ -2096,39 +2104,59 @@ body.is-editing .reel-card:hover img {
     break-before: avoid;
   }
 
-  /* Resumen General: el hero (fondo azul marino + foto + texto) llena la
-     hoja completa, sin dejar espacio vacio debajo, y los paneles de
-     Instagram/Sitio Web/Google Business continuan sin cortes en la hoja
-     siguiente. No se achica ninguna tarjeta ni imagen: solo se ajustan
-     margenes y espaciados internos para que los 3 paneles entren completos
-     en una sola hoja. */
+  /* Resumen General se exporta en DOS hojas, cada una con el mismo tamaño y
+     proporciones que tienen en la vista previa (nada se achica): el hero
+     (titulo, texto, foto) llena la primera hoja completa, y los 3 paneles
+     (Instagram / Sitio Web y Analytics / Google Business) + la barra final
+     llenan la segunda. El salto entre ambas es explicito (break-before), no
+     depende de que el contenido desborde "por las buenas": asi la hoja del
+     hero siempre es una sola, y la de los paneles tambien, sea cual sea el
+     contenido real (fotos reemplazadas, texto mas largo, fuente de
+     reemplazo si Google Fonts no llega a cargar, etc.). */
   #resumen .resumen-hero {
     min-height: 210mm;
   }
 
+  #resumen .resumen-panels {
+    break-before: page;
+    page-break-before: always;
+  }
+
   #resumen .resumen-panel {
-    padding: 10px 26px 10px;
+    padding: 6px 26px 6px;
   }
 
   #resumen .resumen-footer-bar {
-    padding: 10px 40px;
+    padding: 6px 40px;
   }
 
   #resumen .resumen-panel__header {
-    margin-bottom: 8px;
+    margin-bottom: 7px;
   }
 
   #resumen .resumen-divider {
-    margin: 8px 0 6px;
+    margin: 6px 0 4px;
   }
 
   #resumen .resumen-stat-list {
     gap: 5px;
-    margin-top: 8px;
+    margin-top: 6px;
   }
 
   #resumen .resumen-thumbs {
     gap: 5px;
+  }
+
+  /* Techo de seguridad: si el contenido mide un poco mas de lo esperado
+     aca (por ejemplo con una tipografia de reemplazo, si Google Fonts no
+     llega a cargar a tiempo en esa exportacion puntual), el sobrante se
+     recorta dentro de esta misma hoja en vez de desbordar la barra final
+     a una tercera hoja en blanco. En el caso esperado esto no recorta nada
+     visible: el margen de sobra se deja a proposito mas grande que la
+     altura medida (786px de contenido contra un techo de 855px). */
+  #resumen .resumen-panels {
+    max-height: calc(210mm - 45px);
+    overflow: hidden;
   }
 
   /* Algunas secciones tienen mas contenido del que entra en una sola hoja
